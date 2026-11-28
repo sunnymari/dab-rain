@@ -228,9 +228,10 @@ export function PostDialog({ post, close, edit, store, change, announce, cloud }
       <ul className="deliveries">{post.platforms.map((name) => {
         const delivery = post.deliveries[name];
         const manual = ["manual", "draft", "external", "failed", "review"].includes(delivery.status);
+        const message = delivery.message ?? (manual && platforms[name].manualHint);
         return <li key={name}>
           <div className="delivery-heading"><PlatformTag name={name} /><span className={`status ${delivery.status}`}>{statusLabels[delivery.status]}</span></div>
-          {delivery.message && <p className="note">{delivery.message}</p>}
+          {message && <p className="note">{message}</p>}
           <div className="detail-actions">
             {manual && <a className="button secondary small" href={platforms[name].url} target="_blank" rel="noopener noreferrer">Open {platforms[name].label}</a>}
             {manual && <button className="button secondary small" disabled={busy} onClick={() => apply("mark", name)}><Check size={15} /> Mark posted</button>}

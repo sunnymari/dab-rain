@@ -7,7 +7,9 @@ import { cronAuthorized } from "../lib/server.js";
 
 const now = new Date("2026-11-28T00:00:00Z");
 const due = "2026-11-27T23:00:00.000Z";
-const connections = { linkedin: { enabled: true }, youtube: { enabled: true }, threads: { enabled: true } };
+const connections = {
+  linkedin: { enabled: true }, youtube: { enabled: true }, threads: { enabled: true }, discord: { enabled: true },
+};
 const cloud = { now, connections, cloud: true };
 const schedule = (post, options = cloud) => applyMutation([], {
   type: "save", post: { title: "Build diary", caption: "My update", scheduledAt: due, ...post },
@@ -24,13 +26,16 @@ test("imports multi-platform drafts, quotes, multiline captions, and exact dates
 });
 
 test("keeps CSV imports manual and tracks native scheduling separately", () => {
+  const [draft] = importPosts("caption,platforms\nNew video update,Discord|YouTube Community");
+  assert.deepEqual(draft.platforms, ["discord", "youtube-community"]);
   const [post] = applyMutation([], {
-    type: "import", posts: [{ title: "Fresh post", caption: "", platforms: ["substack"], mode: "automatic" }],
+    type: "import", posts: [{ ...draft, mode: "automatic" }],
   }, cloud);
   assert.equal(post.mode, "manual");
-  const updated = applyMutation([post], { type: "external", id: post.id, platform: "substack" }, cloud);
-  assert.equal(updated[0].deliveries.substack.status, "external");
-  assert.equal(applyMutation(updated, { type: "mark", id: post.id, platform: "substack" }, cloud)[0].deliveries.substack.status, "posted");
+  const delivery = { id: post.id, platform: "youtube-community" };
+  const updated = applyMutation([post], { ...delivery, type: "external" }, cloud);
+  assert.equal(updated[0].deliveries["youtube-community"].status, "external");
+  assert.equal(applyMutation(updated, { ...delivery, type: "mark" }, cloud)[0].deliveries["youtube-community"].status, "posted");
 });
 
 test("claims only eligible due targets and never claims an in-flight delivery twice", () => {
@@ -109,6 +114,38 @@ test("publishes eligible Threads text and sends media and long captions to manua
   });
   assert.equal(result.status, "posted");
   assert.equal(result.providerId, "new-thread");
+});
+
+test("sends scheduled Discord messages to the configured webhook without mention pings", async () => {
+  const caption = "New video! @everyone https://example.com/video";
+  const platforms = ["youtube-community", "discord"];
+  const posts = schedule({ platforms, caption, mode: "automatic" });
+  assert.equal(posts[0].deliveries["youtube-community"].status, "manual");
+  const { job } = claimNext(posts, now);
+  assert.equal(job.platform, "discord");
+  const result = await publishJob(job, {
+    enabled: connections, env: { DISCORD_WEBHOOK_URL: "https://discord.com/api/webhooks/123/test-token" }, now,
+    fetcher: async (url, options) => {
+      assert.equal(url, "https://discord.com/api/webhooks/123/test-token?wait=true");
+      assert.equal(options.method, "POST");
+      assert.equal(options.redirect, "error");
+      assert.deepEqual(JSON.parse(options.body), { content: caption, allowed_mentions: { parse: [] } });
+      return Response.json({ id: "456" });
+    },
+  });
+  assert.equal(result.status, "posted");
+  assert.equal(result.providerId, "456");
+
+  let sent = false;
+  const invalid = await publishJob(job, {
+    enabled: connections, env: { DISCORD_WEBHOOK_URL: "https://discord.com.example.com/api/webhooks/123/test-token" },
+    fetcher: async () => { sent = true; },
+  });
+  assert.equal(sent, false);
+  assert.equal(invalid.status, "manual");
+
+  const [overLimit] = schedule({ platforms, caption: "a".repeat(2001), mode: "automatic" });
+  assert.equal(overLimit.deliveries.discord.status, "manual");
 });
 
 test("cron requests need a configured secret and a matching bearer token", () => {

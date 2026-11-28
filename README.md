@@ -1,6 +1,6 @@
 # Social Butterfly
 
-A personal planner for Substack, LinkedIn, YouTube, Instagram, Threads, TikTok, and X. Draft titles and captions, attach a photo or video, batch import a CSV, and track delivery per platform.
+A personal planner for Substack, LinkedIn, YouTube videos and Community posts, Instagram, Threads, Discord, TikTok, and X. Draft titles and captions, attach a photo or video, batch import a CSV, and track delivery per platform.
 
 ## Start locally
 
@@ -32,8 +32,10 @@ The Next.js app can run on Vercel. The cron example uses [Supabase Cron](https:/
 | Substack | Open your publication in Substack, paste the title and article, and [schedule in its web editor](https://support.substack.com/hc/en-us/articles/360037870412-How-do-I-schedule-an-article-to-publish-for-a-future-date-on-Substack). |
 | LinkedIn | Manual for any post. Optional text publishing to a member profile using a user OAuth token with [`w_member_social`](https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin), the author’s person URN, and a [supported Posts API version](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api). |
 | YouTube | Manual uploads and [native scheduling](https://support.google.com/youtube/answer/1270709) in YouTube Studio. Optional uploads up to 25 MB using a Google OAuth client and refresh token authorized for [`youtube.upload`](https://developers.google.com/youtube/data/reference/rest/v3/videos/insert). Set the video visibility in the composer. Private is the default. |
+| YouTube Community | Batch drafts and track delivery using `youtube-community` in CSV. [Schedule in YouTube](https://support.google.com/youtube/answer/7124474) and mark the delivery **Scheduled on platform** in the queue. Google's [Posts API](https://developers.google.com/youtube/data/reference/rest/v3/posts/insert) is a limited pilot. |
 | Instagram | Manual for any post. Optional JPEG/Reel publishing for a professional account using an Instagram Login user token with [content-publishing permission](https://developers.facebook.com/documentation/instagram-platform/content-publishing), the account ID, and a supported API version. |
 | Threads | Manual for any post. Optional publishing for text-only posts up to 500 characters. Set `THREADS_ACCESS_TOKEN` to a Threads user access token with [publishing permissions](https://developers.facebook.com/documentation/threads/posts) `threads_basic` and `threads_content_publish`. |
+| Discord | Optional automatic text and link announcements up to 2,000 characters to one text channel. Create an [incoming webhook](https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks) in **Server Settings → Integrations** and save its URL as the server secret `DISCORD_WEBHOOK_URL`. Automatic sends suppress mention pings. Use Discord directly for attachments. |
 | TikTok | Manual handoff to TikTok Studio. TikTok’s [Direct Post guidelines](https://developers.tiktok.com/docs/en/content-sharing-guidelines) exclude private tools for managing your own accounts. |
 | X | Manual by default. Optional text publishing requires an authorized user token, `SOCIAL_BUTTERFLY_ENABLE_AUTO_POST=true`, and `SOCIAL_BUTTERFLY_ALLOW_PAID_X=true`. X [charges per API write](https://docs.x.com/x-api/getting-started/pricing). |
 
