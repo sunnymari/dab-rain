@@ -7,17 +7,17 @@ import { cronAuthorized } from "../lib/server.js";
 
 const now = new Date("2026-11-28T00:00:00Z");
 const due = "2026-11-27T23:00:00.000Z";
-const connections = { linkedin: { enabled: true }, youtube: { enabled: true } };
+const connections = { linkedin: { enabled: true }, youtube: { enabled: true }, threads: { enabled: true } };
 const cloud = { now, connections, cloud: true };
 const schedule = (post, options = cloud) => applyMutation([], {
   type: "save", post: { title: "Build diary", caption: "My update", scheduledAt: due, ...post },
 }, options);
 
 test("imports multi-platform drafts, quotes, multiline captions, and exact dates", () => {
-  const [post] = importPosts('title,caption,platforms,scheduled_at,pillar\r\n"First","Hi, ""there""\r\nAgain",substack|linkedin|youtube,2026-12-01T09:00:00-08:00,Robotics\r\n');
+  const [post] = importPosts('title,caption,platforms,scheduled_at,pillar\r\n"First","Hi, ""there""\r\nAgain",substack|linkedin|youtube|Instagram|Threads,2026-12-01T09:00:00-08:00,Robotics\r\n');
   assert.equal(post.caption, 'Hi, "there"\r\nAgain');
   assert.equal(post.scheduledAt, "2026-12-01T17:00:00.000Z");
-  assert.deepEqual(post.platforms, ["substack", "linkedin", "youtube"]);
+  assert.deepEqual(post.platforms, ["substack", "linkedin", "youtube", "instagram", "threads"]);
   assert.deepEqual(importPosts(exportPosts([post])), [post]);
   assert.throws(() => importPosts('caption,platforms\n"unfinished,linkedin'), /incomplete/);
   assert.throws(() => importPosts("caption,platforms\nHello,unknown"), /Row 2/);
@@ -85,6 +85,30 @@ test("YouTube sends explicit visibility with validated video metadata", async ()
     },
   });
   assert.equal(result.providerId, "new-video");
+});
+
+test("publishes eligible Threads text and sends media and long captions to manual posting", async () => {
+  const destination = { platforms: ["threads"], mode: "automatic" };
+  const { job } = claimNext(schedule({ ...destination, caption: "Tea & robots 🤖" }), now);
+  const [withMedia] = schedule({ ...destination, media: { name: "photo.jpg", type: "image/jpeg", size: 1 } });
+  const [tooLong] = schedule({ ...destination, caption: "a".repeat(497) + "🤖" });
+  assert.equal(withMedia.deliveries.threads.status, "manual");
+  assert.equal(tooLong.deliveries.threads.status, "manual");
+
+  const result = await publishJob(job, {
+    enabled: connections, env: { THREADS_ACCESS_TOKEN: "example" }, now,
+    fetcher: async (url, options) => {
+      assert.equal(url, "https://graph.threads.com/v1.0/me/threads");
+      assert.equal(options.body.get("text"), "Tea & robots 🤖");
+      assert.equal(options.body.get("media_type"), "TEXT");
+      assert.equal(options.body.get("auto_publish_text"), "true");
+      assert.equal(options.method, "POST");
+      assert.equal(options.headers.Authorization, "Bearer example");
+      return Response.json({ id: "new-thread" });
+    },
+  });
+  assert.equal(result.status, "posted");
+  assert.equal(result.providerId, "new-thread");
 });
 
 test("cron requests need a configured secret and a matching bearer token", () => {

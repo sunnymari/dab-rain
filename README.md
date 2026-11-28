@@ -1,6 +1,6 @@
 # Social Butterfly
 
-A personal planner for Substack, LinkedIn, YouTube, Instagram, TikTok, and X. Draft titles and captions, attach a photo or video, batch import a CSV, and track delivery per platform.
+A personal planner for Substack, LinkedIn, YouTube, Instagram, Threads, TikTok, and X. Draft titles and captions, attach a photo or video, batch import a CSV, and track delivery per platform.
 
 ## Start locally
 
@@ -33,10 +33,11 @@ The Next.js app can run on Vercel. The cron example uses [Supabase Cron](https:/
 | LinkedIn | Manual for any post. Optional text publishing to a member profile using a user OAuth token with [`w_member_social`](https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin), the author’s person URN, and a [supported Posts API version](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api). |
 | YouTube | Manual uploads and [native scheduling](https://support.google.com/youtube/answer/1270709) in YouTube Studio. Optional uploads up to 25 MB using a Google OAuth client and refresh token authorized for [`youtube.upload`](https://developers.google.com/youtube/data/reference/rest/v3/videos/insert). Set the video visibility in the composer. Private is the default. |
 | Instagram | Manual for any post. Optional JPEG/Reel publishing for a professional account using an Instagram Login user token with [content-publishing permission](https://developers.facebook.com/documentation/instagram-platform/content-publishing), the account ID, and a supported API version. |
+| Threads | Manual for any post. Optional publishing for text-only posts up to 500 characters. Set `THREADS_ACCESS_TOKEN` to a Threads user access token with [publishing permissions](https://developers.facebook.com/documentation/threads/posts) `threads_basic` and `threads_content_publish`. |
 | TikTok | Manual handoff to TikTok Studio. TikTok’s [Direct Post guidelines](https://developers.tiktok.com/docs/en/content-sharing-guidelines) exclude private tools for managing your own accounts. |
 | X | Manual by default. Optional text publishing requires an authorized user token, `SOCIAL_BUTTERFLY_ENABLE_AUTO_POST=true`, and `SOCIAL_BUTTERFLY_ALLOW_PAID_X=true`. X [charges per API write](https://docs.x.com/x-api/getting-started/pricing). |
 
-Store only your own authorized OAuth tokens in server environment settings. Provider credentials are provisioned through their developer apps. YouTube refreshes its access token using the configured refresh token. Replace expiring LinkedIn, Instagram, and X access tokens in your host’s settings.
+Store only your own authorized OAuth tokens in server environment settings. Provider credentials are provisioned through their developer apps. YouTube refreshes its access token using the configured refresh token. Replace expiring LinkedIn, Instagram, Threads, and X access tokens in your host’s settings.
 
 After credentials are configured, enable `SOCIAL_BUTTERFLY_ENABLE_AUTO_POST` and explicitly pick **Auto-publish** on each post you want to send automatically. Unsupported content stays in manual mode. Delivery records track confirmed successes and safe retries. When the platform does not confirm a send, check your account before posting again.
 
